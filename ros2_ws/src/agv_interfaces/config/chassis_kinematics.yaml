@@ -1,0 +1,48 @@
+# Chassis kinematics contract template.
+#
+# Every null value is mandatory and must be replaced by a measured or
+# manufacturer-validated value. A chassis kinematics node must reject an
+# incomplete configuration instead of applying a default.
+schema_version: 1
+
+frames:
+  odom: odom
+  base: base_link
+
+chassis:
+  kinematics_model: steerable_dual_wheel
+  wheel_radius_m: 0.04
+  wheel_width_m: 0.08
+  wheel_outer_span_m: 0.35
+  wheel_track_m: 0.27
+
+  # Steering-module rotation center expressed in base_link, in meters.
+  steering_center_x_m: null
+  steering_center_y_m: null
+
+  # Feasible command envelope. These are chassis limits, not controller tuning.
+  max_linear_velocity_mps: null
+  max_lateral_velocity_mps: null
+  max_angular_velocity_radps: null
+
+drive:
+  left_direction_sign: null
+  right_direction_sign: null
+  max_wheel_angular_velocity_radps: null
+  wheel_velocity_scale: null
+  wheel_velocity_offset_radps: null
+
+steering:
+  mechanical_zero_rad: null
+  min_angle_rad: null
+  max_angle_rad: null
+  max_angular_velocity_radps: null
+  position_tolerance_rad: null
+
+feedback:
+  max_sample_skew_s: null
+  timeout_s: null
+
+command:
+  min_validity_s: null
+  max_validity_s: null

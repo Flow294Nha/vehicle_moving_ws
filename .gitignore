@@ -1,0 +1,23 @@
+# ---- colcon 构建产物：绝不入库，也绝不同步到 Jetson ----
+build/
+install/
+log/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- 机器本地覆盖（同一份代码在不同机器人上的差异）----
+local/
+*.local.yaml

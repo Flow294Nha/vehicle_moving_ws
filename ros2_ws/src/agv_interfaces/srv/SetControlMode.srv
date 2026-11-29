@@ -1,0 +1,12 @@
+# Request the Arbiter to authorize one control source.
+uint8 MODE_STOP=0
+uint8 MODE_MANUAL=1
+uint8 MODE_NAV=2
+uint8 MODE_NMPC=3
+uint8 mode
+string reason
+---
+# True when the requested mode was accepted and a new generation was assigned.
+bool accepted
+uint64 switch_id
+string message

@@ -1,0 +1,14 @@
+# Frame contract for AGV 1's robot_localization EKF.
+# Sensor input topics and covariance values must be completed from real hardware
+# configuration before config_status can be changed to "verified".
+
+ekf_filter_node:
+  ros__parameters:
+    frequency: 30.0
+    sensor_timeout: 0.2
+    two_d_mode: true
+    publish_tf: true
+    map_frame: map
+    odom_frame: agv1/odom
+    base_link_frame: agv1/base_footprint
+    world_frame: agv1/odom

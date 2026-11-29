@@ -1,0 +1,70 @@
+# Generic coordinate profile template.
+# Copy this file for another robot; do not put fixed xyz/rpy values here.
+
+schema_version: 1
+profile_id: vehicle_generic
+robot_id: vehicle
+config_version: draft
+robot_serial: unspecified
+frame_prefix: "vehicle/"
+strict_mode: true
+urdf_calibration_status: uncalibrated
+calibration_status: uncalibrated
+
+frames:
+  map: map
+  odom: vehicle/odom
+  base_footprint: vehicle/base_footprint
+  base_link: vehicle/base_link
+  imu_link: vehicle/imu_link
+  lidar_link: vehicle/lidar_link
+  detection_frame: vehicle/base_link
+
+static_edges:
+  - parent: vehicle/base_footprint
+    child: vehicle/base_link
+    required: true
+  - parent: vehicle/base_link
+    child: vehicle/imu_link
+    required: false
+  - parent: vehicle/base_link
+    child: vehicle/lidar_link
+    required: false
+
+dynamic_edges:
+  - parent: map
+    child: vehicle/odom
+    role: global_localization
+  - parent: vehicle/odom
+    child: vehicle/base_footprint
+    role: ekf
+
+sensors:
+  lidar:
+    enabled: false
+  imu:
+    enabled: false
+
+perception:
+  point_cloud_topic: /vehicle/points
+  detection_topic: /vehicle/detection/wheels
+  detection_frame: vehicle/base_link
+  allowed_frames:
+    - vehicle/base_link
+    - vehicle/lidar_link
+  max_age_s: 0.5
+
+health:
+  dynamic_transform_max_age_s: 0.3
+  future_tolerance_s: 0.05
+  static_translation_tolerance_m: 0.001
+  static_rotation_tolerance_rad: 0.001
+  startup_grace_s: 2.0
+
+ekf:
+  node_name: ekf_filter_node
+  parameter_file: ekf/vehicle_ekf.yaml
+  config_status: pending_hardware_inputs
+
+urdf:
+  file: urdf/agv.urdf.xacro

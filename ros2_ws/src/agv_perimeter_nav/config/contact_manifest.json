@@ -1,0 +1,64 @@
+{
+  "version": 2,
+  "robot": "turtlebot3_waffle",
+  "sensors": [
+    {
+      "link": "base_link",
+      "collisions": [
+        "base_collision"
+      ],
+      "topic": "/experiment/contacts/robot_a"
+    },
+    {
+      "link": "base_scan",
+      "collisions": [
+        "lidar_sensor_collision"
+      ],
+      "topic": "/experiment/contacts/robot_a/base_scan"
+    },
+    {
+      "link": "wheel_left_link",
+      "collisions": [
+        "wheel_left_collision"
+      ],
+      "topic": "/experiment/contacts/robot_a/wheel_left_link"
+    },
+    {
+      "link": "wheel_right_link",
+      "collisions": [
+        "wheel_right_collision"
+      ],
+      "topic": "/experiment/contacts/robot_a/wheel_right_link"
+    },
+    {
+      "link": "caster_back_right_link",
+      "collisions": [
+        "collision"
+      ],
+      "topic": "/experiment/contacts/robot_a/caster_back_right_link"
+    },
+    {
+      "link": "caster_back_left_link",
+      "collisions": [
+        "collision"
+      ],
+      "topic": "/experiment/contacts/robot_a/caster_back_left_link"
+    },
+    {
+      "link": "camera_link",
+      "collisions": [
+        "collision"
+      ],
+      "topic": "/experiment/contacts/robot_a/camera_link"
+    }
+  ],
+  "allowed_support_collision_names": [
+    "ground_plane::link::collision"
+  ],
+  "health_links": [
+    "wheel_left_link",
+    "wheel_right_link"
+  ],
+  "limitation": "Configured coverage of robot A only; messages do not prove delivery completeness or independent event counts.",
+  "robot_sdf_sha256": "9b6bce548ae563876f7d4ebc65fd2303cc34e8db1f05de8db678402c135a0106"
+}

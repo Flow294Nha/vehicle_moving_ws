@@ -1,0 +1,12 @@
+sim_bridge:
+  ros__parameters:
+    use_sim_time: true
+    model_name: moving_agv
+    wheel_radius: 0.05
+    wheel_track: 0.16
+    steering_offset: 0.15
+    max_steering_angle: 0.0
+    command_timeout: 0.25
+    update_rate: 50.0
+    odom_frame: odom
+    base_frame: base_footprint

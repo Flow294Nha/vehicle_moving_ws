@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!--
+  Fixed coordinate tree for one AGV.
+
+  base_link is the AGV reference at the lidar rotation center.
+  base_footprint is the vertical ground projection of base_link.
+  All values are supplied explicitly by the launch input; this file contains no
+  unmeasured mechanical defaults.
+-->
+<robot name="coordinate_model" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="frame_prefix" default=""/>
+  <xacro:arg name="base_link_height_m" default="UNMEASURED"/>
+  <xacro:arg name="imu_enabled" default="false"/>
+  <xacro:arg name="imu_xyz" default="0 0 0"/>
+  <xacro:arg name="imu_rpy" default="0 0 0"/>
+  <xacro:arg name="lidar_enabled" default="false"/>
+  <xacro:arg name="lidar_xyz" default="0 0 0"/>
+  <xacro:arg name="lidar_rpy" default="0 0 0"/>
+
+  <xacro:property name="frame_prefix" value="$(arg frame_prefix)"/>
+  <xacro:property name="base_link_height_m" value="$(arg base_link_height_m)"/>
+
+  <link name="${frame_prefix}base_footprint"/>
+  <link name="${frame_prefix}base_link"/>
+
+  <joint name="${frame_prefix}base_footprint_to_base_link" type="fixed">
+    <parent link="${frame_prefix}base_footprint"/>
+    <child link="${frame_prefix}base_link"/>
+    <origin xyz="0 0 ${base_link_height_m}" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:if value="$(arg lidar_enabled)">
+    <link name="${frame_prefix}lidar_link"/>
+    <joint name="${frame_prefix}base_link_to_lidar" type="fixed">
+      <parent link="${frame_prefix}base_link"/>
+      <child link="${frame_prefix}lidar_link"/>
+      <origin xyz="$(arg lidar_xyz)" rpy="$(arg lidar_rpy)"/>
+    </joint>
+  </xacro:if>
+
+  <xacro:if value="$(arg imu_enabled)">
+    <link name="${frame_prefix}imu_link"/>
+    <joint name="${frame_prefix}base_link_to_imu" type="fixed">
+      <parent link="${frame_prefix}base_link"/>
+      <child link="${frame_prefix}imu_link"/>
+      <origin xyz="$(arg imu_xyz)" rpy="$(arg imu_rpy)"/>
+    </joint>
+  </xacro:if>
+</robot>

@@ -1,0 +1,11 @@
+# Explicit episode initialization. All positions and angles are in world coordinates.
+float64 spawn_x
+float64 spawn_y
+float64 spawn_z
+float64 spawn_yaw
+float64 target_x
+float64 target_y
+float64 target_yaw
+---
+bool success
+string message

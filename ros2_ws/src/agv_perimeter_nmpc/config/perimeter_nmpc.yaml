@@ -1,0 +1,27 @@
+perimeter_nmpc_task:
+  ros__parameters:
+    use_sim_time: true
+    side: front
+    vehicle_x: -0.888
+    vehicle_y: 0.0
+    vehicle_yaw: 0.0
+    vehicle_length: 4.676
+    vehicle_width: 1.848
+    agv_length: 1.50
+    agv_width: 1.28
+    staging_gap: 0.80
+    position_tolerance: 0.15
+    yaw_tolerance: 0.10
+    stop_linear_tolerance: 0.02
+    stop_angular_tolerance: 0.04
+    timeout_s: 120.0
+    startup_timeout_s: 20.0
+    solver_failure_grace_s: 0.5
+    target_topic: /control/target_pose
+    target_frame_id: base_link
+    target_ttl_s: 1.0
+    odometry_topic: /control/odom
+    legacy_odometry_topic: /odom
+    legacy_target_topic: /target_pose
+    publish_legacy_target: false
+    output_root: ~/.ros/agv_perimeter_nmpc

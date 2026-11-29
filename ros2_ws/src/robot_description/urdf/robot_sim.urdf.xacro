@@ -1,0 +1,607 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Classic 仿真模型。
+
+  机构与 nmpc_study 的临时参数一致：
+    - 底盘几何中心为 base_link，base_footprint 位于地面；
+    - 前部差速轮组绕 steering_joint 转动，转向中心在几何中心前方 a；
+    - 左右驱动轮与转向中心同轴，轮距 b，半径 r；
+    - 四角万向轮以低摩擦球形支撑轮近似。
+
+  所有尺寸仍是临时值，不是实车测量值。
+-->
+<robot name="moving_agv_sim" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="wheel_radius" default="0.05"/>
+  <xacro:arg name="wheel_track" default="0.16"/>
+  <xacro:arg name="steering_offset" default="0.15"/>
+  <xacro:arg name="max_steering_angle" default="0.0"/>
+
+  <xacro:property name="wheel_radius" value="$(arg wheel_radius)"/>
+  <xacro:property name="wheel_track" value="$(arg wheel_track)"/>
+  <xacro:property name="wheel_width" value="0.03"/>
+  <xacro:property name="wheel_mass" value="0.6"/>
+
+  <xacro:property name="steering_offset" value="$(arg steering_offset)"/>
+  <xacro:property name="steering_mass" value="0.8"/>
+  <xacro:property name="max_steering_angle" value="$(arg max_steering_angle)"/>
+
+  <!-- Low-profile under-vehicle platform. Overall height including the lidar is
+       about 0.11 m, below the temporary 0.15 m vehicle clearance assumption. -->
+  <xacro:property name="base_mass" value="8.0"/>
+  <xacro:property name="base_x" value="1.50"/>
+  <xacro:property name="base_y" value="1.28"/>
+  <xacro:property name="base_z" value="0.045"/>
+  <xacro:property name="base_link_z" value="0.060"/>
+
+  <xacro:property name="caster_radius" value="0.03"/>
+  <xacro:property name="caster_mass" value="0.12"/>
+  <xacro:property name="caster_x" value="0.64"/>
+  <xacro:property name="caster_y" value="0.54"/>
+
+  <material name="chassis_grey">
+    <color rgba="0.30 0.34 0.38 1.0"/>
+  </material>
+  <material name="safety_orange">
+    <color rgba="0.95 0.45 0.05 1.0"/>
+  </material>
+  <material name="wheel_black">
+    <color rgba="0.035 0.035 0.035 1.0"/>
+  </material>
+  <material name="lidar_dark">
+    <color rgba="0.08 0.10 0.12 1.0"/>
+  </material>
+  <material name="servo_silver">
+    <color rgba="0.62 0.68 0.74 1.0"/>
+  </material>
+
+  <link name="base_footprint"/>
+
+  <link name="base_link">
+    <!-- Flat chassis deck. -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${base_x} ${base_y} ${base_z}"/>
+      </geometry>
+      <material name="chassis_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${base_x} ${base_y} ${base_z}"/>
+      </geometry>
+    </collision>
+    <!-- Thin side rails make the platform width and footprint clear. -->
+    <visual>
+      <origin xyz="0 ${base_y / 2.0 + 0.006} 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${base_x - 0.10} 0.012 0.030"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <visual>
+      <origin xyz="0 ${-base_y / 2.0 - 0.006} 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${base_x - 0.10} 0.012 0.030"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${base_mass}"/>
+      <inertia
+        ixx="${base_mass * (base_y * base_y + base_z * base_z) / 12.0}" ixy="0" ixz="0"
+        iyy="${base_mass * (base_x * base_x + base_z * base_z) / 12.0}" iyz="0"
+        izz="${base_mass * (base_x * base_x + base_y * base_y) / 12.0}"/>
+    </inertial>
+  </link>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${base_link_z}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Separately colored module and nose marker keep the flat platform readable
+       from the fixed overhead simulation camera. -->
+  <link name="deck_cover_link">
+    <visual>
+      <geometry>
+        <box size="1.12 0.92 0.012"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <inertial>
+      <mass value="0.3"/>
+      <inertia ixx="0.0211" ixy="0" ixz="0"
+               iyy="0.0314" iyz="0" izz="0.0521"/>
+    </inertial>
+  </link>
+  <joint name="deck_cover_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="deck_cover_link"/>
+    <origin xyz="-0.03 0 ${base_z / 2.0 + 0.006}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="front_marker_link">
+    <visual>
+      <geometry>
+        <box size="0.024 0.98 0.032"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <inertial>
+      <mass value="0.05"/>
+      <inertia ixx="0.00039" ixy="0" ixz="0"
+               iyy="0.00004" iyz="0" izz="0.00040"/>
+    </inertial>
+  </link>
+  <joint name="front_marker_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="front_marker_link"/>
+    <origin xyz="${base_x / 2.0 + 0.008} 0 0.004" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Differential steering-wheel module:
+       fixed servo housing -> rotating wheel bracket -> two close drive wheels. -->
+  <link name="servo_housing_link">
+    <visual>
+      <geometry>
+        <cylinder radius="0.058" length="0.030"/>
+      </geometry>
+      <material name="servo_silver"/>
+    </visual>
+    <inertial>
+      <mass value="0.45"/>
+      <inertia ixx="0.00020" ixy="0" ixz="0"
+               iyy="0.00020" iyz="0" izz="0.00024"/>
+    </inertial>
+  </link>
+  <joint name="servo_housing_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="servo_housing_link"/>
+    <origin xyz="${steering_offset} 0 ${base_z / 2.0 + 0.022}"
+            rpy="0 0 0"/>
+  </joint>
+
+  <link name="servo_cap_link">
+    <visual>
+      <geometry>
+        <cylinder radius="0.032" length="0.006"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <inertial>
+      <mass value="0.03"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0"
+               iyy="0.00001" iyz="0" izz="0.000015"/>
+    </inertial>
+  </link>
+  <joint name="servo_cap_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="servo_cap_link"/>
+    <origin xyz="${steering_offset} 0 ${base_z / 2.0 + 0.040}"
+            rpy="0 0 0"/>
+  </joint>
+
+  <!-- 差速轮组的转向架。其坐标系位于驱动轮轴中点。 -->
+  <link name="steering_link">
+    <visual>
+      <origin xyz="0 0 0.015" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.10 ${wheel_track + 2.0 * wheel_width} 0.06"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <inertial>
+      <origin xyz="0 0 0.01" rpy="0 0 0"/>
+      <mass value="${steering_mass}"/>
+      <inertia ixx="0.002" ixy="0" ixz="0" iyy="0.0015" iyz="0" izz="0.0025"/>
+    </inertial>
+  </link>
+
+  <link name="servo_output_link">
+    <visual>
+      <geometry>
+        <cylinder radius="0.030" length="0.022"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <inertial>
+      <mass value="0.08"/>
+      <inertia ixx="0.00002" ixy="0" ixz="0"
+               iyy="0.00002" iyz="0" izz="0.00003"/>
+    </inertial>
+  </link>
+  <joint name="servo_output_joint" type="fixed">
+    <parent link="steering_link"/>
+    <child link="servo_output_link"/>
+    <origin xyz="0 0 0.046" rpy="0 0 0"/>
+  </joint>
+
+  <joint name="steering_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="steering_link"/>
+    <!-- 1 mm preload keeps the drive wheels in contact when the four casters
+         and wheels are nominally coplanar in an ideal rigid-body model. -->
+    <origin xyz="${steering_offset} 0 ${wheel_radius - base_link_z - 0.001}"
+            rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="20.0" velocity="1.5"/>
+    <dynamics damping="0.2" friction="0.02"/>
+  </joint>
+
+  <xacro:macro name="drive_wheel" params="side sign">
+    <link name="${side}_drive_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="wheel_black"/>
+      </visual>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="${wheel_mass}"/>
+        <inertia
+          ixx="${wheel_mass * (3.0 * wheel_radius * wheel_radius + wheel_width * wheel_width) / 12.0}"
+          ixy="0" ixz="0"
+          iyy="${0.5 * wheel_mass * wheel_radius * wheel_radius}" iyz="0"
+          izz="${wheel_mass * (3.0 * wheel_radius * wheel_radius + wheel_width * wheel_width) / 12.0}"/>
+      </inertial>
+    </link>
+    <joint name="${side}_drive_wheel_joint" type="continuous">
+      <parent link="steering_link"/>
+      <child link="${side}_drive_wheel_link"/>
+      <origin xyz="0 ${sign * wheel_track / 2.0} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="12.0" velocity="12.0"/>
+      <dynamics damping="0.03" friction="0.0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:drive_wheel side="left" sign="1"/>
+  <xacro:drive_wheel side="right" sign="-1"/>
+
+  <xacro:macro name="caster_wheel" params="name x y">
+    <link name="${name}_link">
+      <visual>
+        <geometry>
+          <sphere radius="${caster_radius}"/>
+        </geometry>
+        <material name="wheel_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="${caster_radius}"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="${caster_mass}"/>
+        <inertia ixx="0.00008" ixy="0" ixz="0"
+                 iyy="0.00008" iyz="0" izz="0.00008"/>
+      </inertial>
+    </link>
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_link"/>
+      <origin xyz="${x} ${y} ${caster_radius - base_link_z}" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+      <limit effort="0.05" velocity="10.0"/>
+      <dynamics damping="0.05" friction="0.0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:caster_wheel name="front_left_caster" x="${caster_x}" y="${caster_y}"/>
+  <xacro:caster_wheel name="front_right_caster" x="${caster_x}" y="${-caster_y}"/>
+  <xacro:caster_wheel name="rear_left_caster" x="${-caster_x}" y="${caster_y}"/>
+  <xacro:caster_wheel name="rear_right_caster" x="${-caster_x}" y="${-caster_y}"/>
+
+  <link name="laser_link">
+    <visual>
+      <origin xyz="0 0 0.0125" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.040" length="0.025"/>
+      </geometry>
+      <material name="lidar_dark"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0125" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.040" length="0.025"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.25"/>
+      <inertia ixx="0.0002" ixy="0" ixz="0"
+               iyy="0.0002" iyz="0" izz="0.0003"/>
+    </inertial>
+  </link>
+
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <origin xyz="0 0 ${base_z / 2.0 + 0.012}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="imu_link">
+    <visual>
+      <geometry>
+        <box size="0.04 0.04 0.015"/>
+      </geometry>
+      <material name="safety_orange"/>
+    </visual>
+    <inertial>
+      <mass value="0.03"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0"
+               iyy="0.00001" iyz="0" izz="0.00002"/>
+    </inertial>
+  </link>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0.02" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Gazebo material and contact properties. -->
+  <gazebo reference="base_link">
+    <material>Gazebo/Grey</material>
+    <gravity>false</gravity>
+    <mu1>0.7</mu1>
+    <mu2>0.7</mu2>
+  </gazebo>
+  <gazebo reference="deck_cover_link">
+    <material>Gazebo/Orange</material>
+  </gazebo>
+  <gazebo reference="front_marker_link">
+    <material>Gazebo/Orange</material>
+  </gazebo>
+  <gazebo reference="servo_housing_link">
+    <material>Gazebo/Grey</material>
+    <gravity>false</gravity>
+  </gazebo>
+  <gazebo reference="servo_cap_link">
+    <material>Gazebo/Orange</material>
+  </gazebo>
+  <gazebo reference="servo_output_link">
+    <material>Gazebo/Orange</material>
+  </gazebo>
+  <gazebo reference="steering_link">
+    <material>Gazebo/Orange</material>
+    <gravity>false</gravity>
+  </gazebo>
+  <gazebo reference="left_drive_wheel_link">
+    <material>Gazebo/Black</material>
+    <gravity>false</gravity>
+    <mu1>1.2</mu1>
+    <mu2>1.2</mu2>
+    <surface>
+      <contact>
+        <ode>
+          <kp>10000000.0</kp>
+          <kd>100.0</kd>
+          <maxVel>0.1</maxVel>
+          <minDepth>0.0005</minDepth>
+        </ode>
+      </contact>
+    </surface>
+  </gazebo>
+  <gazebo reference="left_drive_wheel_joint">
+    <friction>0.0</friction>
+    <damping>0.03</damping>
+  </gazebo>
+  <gazebo reference="right_drive_wheel_joint">
+    <friction>0.0</friction>
+    <damping>0.03</damping>
+  </gazebo>
+  <gazebo reference="right_drive_wheel_link">
+    <material>Gazebo/Black</material>
+    <gravity>false</gravity>
+    <mu1>1.2</mu1>
+    <mu2>1.2</mu2>
+    <surface>
+      <contact>
+        <ode>
+          <kp>10000000.0</kp>
+          <kd>100.0</kd>
+          <maxVel>0.1</maxVel>
+          <minDepth>0.0005</minDepth>
+        </ode>
+      </contact>
+    </surface>
+  </gazebo>
+  <gazebo reference="front_left_caster_link">
+    <material>Gazebo/Black</material>
+    <gravity>false</gravity>
+    <mu1>0.01</mu1>
+    <mu2>0.01</mu2>
+    <surface>
+      <contact>
+        <ode>
+          <kp>1000000.0</kp>
+          <kd>100.0</kd>
+          <maxVel>0.1</maxVel>
+          <minDepth>0.0005</minDepth>
+        </ode>
+      </contact>
+    </surface>
+  </gazebo>
+  <gazebo reference="front_right_caster_link">
+    <material>Gazebo/Black</material>
+    <gravity>false</gravity>
+    <mu1>0.01</mu1>
+    <mu2>0.01</mu2>
+    <surface>
+      <contact>
+        <ode>
+          <kp>1000000.0</kp>
+          <kd>100.0</kd>
+          <maxVel>0.1</maxVel>
+          <minDepth>0.0005</minDepth>
+        </ode>
+      </contact>
+    </surface>
+  </gazebo>
+  <gazebo reference="rear_left_caster_link">
+    <material>Gazebo/Black</material>
+    <gravity>false</gravity>
+    <mu1>0.01</mu1>
+    <mu2>0.01</mu2>
+    <surface>
+      <contact>
+        <ode>
+          <kp>1000000.0</kp>
+          <kd>100.0</kd>
+          <maxVel>0.1</maxVel>
+          <minDepth>0.0005</minDepth>
+        </ode>
+      </contact>
+    </surface>
+  </gazebo>
+  <gazebo reference="rear_right_caster_link">
+    <material>Gazebo/Black</material>
+    <gravity>false</gravity>
+    <mu1>0.01</mu1>
+    <mu2>0.01</mu2>
+    <surface>
+      <contact>
+        <ode>
+          <kp>1000000.0</kp>
+          <kd>100.0</kd>
+          <maxVel>0.1</maxVel>
+          <minDepth>0.0005</minDepth>
+        </ode>
+      </contact>
+    </surface>
+  </gazebo>
+  <gazebo reference="laser_link">
+    <material>Gazebo/DarkGrey</material>
+  </gazebo>
+
+  <!-- 平面运动插件负责 NMPC 底盘速度；差速插件负责左右轮可视化转动。
+       里程计由仿真桥按 Gazebo 地面真值发布。 -->
+  <gazebo>
+    <plugin name="planar_pose_lock" filename="libplanar_pose_lock.so"/>
+    <!-- Primary motion backend for controller validation. It applies the NMPC
+         v1.2 planar velocities directly, while Gazebo still provides sensors,
+         joints and obstacle collisions. -->
+    <plugin name="planar_move" filename="libgazebo_ros_planar_move.so">
+      <ros>
+        <namespace>/</namespace>
+        <remapping>cmd_vel:=cmd_planar</remapping>
+        <remapping>odom:=planar_unused_odom</remapping>
+      </ros>
+      <update_rate>100</update_rate>
+      <publish_rate>50</publish_rate>
+      <publish_odom>false</publish_odom>
+      <publish_odom_tf>false</publish_odom_tf>
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+    </plugin>
+
+    <plugin name="diff_drive" filename="libgazebo_ros_diff_drive.so">
+      <ros>
+        <namespace>/</namespace>
+        <remapping>cmd_vel:=cmd_drive</remapping>
+        <remapping>odom:=diff_drive_unused_odom</remapping>
+      </ros>
+      <update_rate>50</update_rate>
+      <left_joint>left_drive_wheel_joint</left_joint>
+      <right_joint>right_drive_wheel_joint</right_joint>
+      <wheel_separation>${wheel_track}</wheel_separation>
+      <wheel_diameter>${2.0 * wheel_radius}</wheel_diameter>
+      <max_wheel_torque>12.0</max_wheel_torque>
+      <max_wheel_acceleration>30.0</max_wheel_acceleration>
+      <publish_odom>false</publish_odom>
+      <publish_odom_tf>false</publish_odom_tf>
+      <publish_wheel_tf>false</publish_wheel_tf>
+      <odometry_frame>odom</odometry_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+    </plugin>
+
+    <plugin name="steering_trajectory" filename="libgazebo_ros_joint_pose_trajectory.so">
+      <ros>
+        <namespace>/</namespace>
+        <remapping>set_joint_trajectory:=set_steering_trajectory</remapping>
+      </ros>
+      <update_rate>100</update_rate>
+    </plugin>
+
+    <plugin name="joint_state_publisher" filename="libgazebo_ros_joint_state_publisher.so">
+      <ros>
+        <namespace>/</namespace>
+        <remapping>joint_states:=joint_states</remapping>
+      </ros>
+      <update_rate>50</update_rate>
+      <joint_name>steering_joint</joint_name>
+      <joint_name>left_drive_wheel_joint</joint_name>
+      <joint_name>right_drive_wheel_joint</joint_name>
+      <joint_name>front_left_caster_joint</joint_name>
+      <joint_name>front_right_caster_joint</joint_name>
+      <joint_name>rear_left_caster_joint</joint_name>
+      <joint_name>rear_right_caster_joint</joint_name>
+    </plugin>
+  </gazebo>
+
+  <gazebo reference="laser_link">
+    <sensor name="lidar_3d" type="ray">
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+      <update_rate>10</update_rate>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1.0</resolution>
+            <min_angle>-3.14159265359</min_angle>
+            <max_angle>3.14159265359</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>16</samples>
+            <resolution>1.0</resolution>
+            <min_angle>-0.2617993878</min_angle>
+            <max_angle>0.2617993878</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>0.15</min>
+          <max>20.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </ray>
+      <plugin name="lidar_points" filename="libgazebo_ros_ray_sensor.so">
+        <ros>
+          <namespace>/</namespace>
+          <remapping>~/out:=points</remapping>
+        </ros>
+        <output_type>sensor_msgs/PointCloud2</output_type>
+        <frame_name>laser_link</frame_name>
+      </plugin>
+      <plugin name="lidar_scan" filename="libgazebo_ros_ray_sensor.so">
+        <ros>
+          <namespace>/</namespace>
+          <remapping>~/out:=scan</remapping>
+        </ros>
+        <output_type>sensor_msgs/LaserScan</output_type>
+        <frame_name>laser_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+      <plugin name="imu_plugin" filename="libgazebo_ros_imu_sensor.so">
+        <ros>
+          <namespace>/</namespace>
+          <remapping>~/out:=imu</remapping>
+        </ros>
+        <frame_name>imu_link</frame_name>
+        <initial_orientation_as_reference>false</initial_orientation_as_reference>
+      </plugin>
+    </sensor>
+  </gazebo>
+</robot>

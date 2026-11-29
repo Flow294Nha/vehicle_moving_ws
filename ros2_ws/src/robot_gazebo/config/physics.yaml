@@ -1,0 +1,47 @@
+sim_chassis_driver:
+  ros__parameters:
+    use_sim_time: true
+    model_name: moving_agv
+    wheel_radius: 0.04
+    wheel_track: 0.27
+    command_timeout_s: 0.30
+    odom_frame: odom
+    base_frame: base_link
+    gazebo_base_frame: base_footprint
+    publish_legacy_odom: true
+
+episode_manager:
+  ros__parameters:
+    use_sim_time: true
+    model_name: moving_agv
+    auto_start: true
+    auto_reset: true
+    auto_reset_delay: 1.0
+    reset_world_each_episode: true
+    collision_reset_enabled: true
+    collision_min_depth: 0.0
+    tire_contact_topics:
+      - /tire_contacts/left
+      - /tire_contacts/right
+    spawn_x: 4.35
+    spawn_y: 0.0
+    spawn_z: 0.003
+    spawn_yaw: 3.141592653589793
+    target_x: 3.6
+    target_y: 0.0
+    target_yaw: 3.141592653589793
+    randomize_spawn: false
+    spawn_x_min: 4.0
+    spawn_x_max: 4.8
+    spawn_y_min: -0.45
+    spawn_y_max: 0.45
+    spawn_yaw_jitter: 0.15
+    seed: 7
+    goal_position_tolerance: 0.03
+    goal_heading_tolerance: 0.06
+    goal_settle_time: 0.5
+    max_episode_duration: 20.0
+    workspace_x_min: -1.0
+    workspace_x_max: 5.5
+    workspace_y_min: -2.0
+    workspace_y_max: 2.0

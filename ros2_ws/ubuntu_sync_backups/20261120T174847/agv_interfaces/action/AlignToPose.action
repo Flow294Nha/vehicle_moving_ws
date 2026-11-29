@@ -1,0 +1,37 @@
+# One NMPC precise-alignment operation.
+#
+# The action server may accept the goal before NMPC owns the chassis. It must
+# publish PHASE_WAITING_FOR_CONTROL until control ownership is confirmed.
+geometry_msgs/PoseStamped target_pose
+float64 position_tolerance
+float64 yaw_tolerance
+
+# Must be positive. The server rejects a zero or negative duration.
+builtin_interfaces/Duration timeout
+---
+# Terminal alignment result.
+uint8 RESULT_SUCCEEDED=0
+uint8 RESULT_INVALID_GOAL=1
+uint8 RESULT_CONTROL_UNAVAILABLE=2
+uint8 RESULT_LOCALIZATION_INVALID=3
+uint8 RESULT_UNREACHABLE=4
+uint8 RESULT_SOLVER_FAILURE=5
+uint8 RESULT_TIMEOUT=6
+uint8 RESULT_CANCELED=7
+uint8 RESULT_INTERNAL_ERROR=8
+
+uint8 result_code
+float64 final_position_error
+float64 final_yaw_error
+bool stopped
+string message
+---
+# Progress feedback.
+uint8 PHASE_WAITING_FOR_CONTROL=1
+uint8 PHASE_TRACKING=2
+uint8 PHASE_HOLDING=3
+
+uint8 phase
+float64 position_error
+float64 yaw_error
+string detail

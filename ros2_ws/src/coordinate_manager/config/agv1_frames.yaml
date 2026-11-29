@@ -1,0 +1,70 @@
+# AGV 1 coordinate contract.
+# Mechanical extrinsics belong in URDF/Xacro arguments, not in this profile.
+
+schema_version: 1
+profile_id: agv1
+robot_id: agv1
+config_version: draft
+robot_serial: unspecified
+frame_prefix: "agv1/"
+strict_mode: true
+urdf_calibration_status: uncalibrated
+calibration_status: uncalibrated
+
+frames:
+  map: map
+  odom: agv1/odom
+  base_footprint: agv1/base_footprint
+  base_link: agv1/base_link
+  imu_link: agv1/imu_link
+  lidar_link: agv1/lidar_link
+  detection_frame: agv1/base_link
+
+static_edges:
+  - parent: agv1/base_footprint
+    child: agv1/base_link
+    required: true
+  - parent: agv1/base_link
+    child: agv1/imu_link
+    required: false
+  - parent: agv1/base_link
+    child: agv1/lidar_link
+    required: false
+
+dynamic_edges:
+  - parent: map
+    child: agv1/odom
+    role: global_localization
+  - parent: agv1/odom
+    child: agv1/base_footprint
+    role: ekf
+
+sensors:
+  lidar:
+    enabled: false
+  imu:
+    enabled: false
+
+perception:
+  point_cloud_topic: /agv1/points
+  detection_topic: /agv1/detection/wheels
+  detection_frame: agv1/base_link
+  allowed_frames:
+    - agv1/base_link
+    - agv1/lidar_link
+  max_age_s: 0.5
+
+health:
+  dynamic_transform_max_age_s: 0.3
+  future_tolerance_s: 0.05
+  static_translation_tolerance_m: 0.001
+  static_rotation_tolerance_rad: 0.001
+  startup_grace_s: 2.0
+
+ekf:
+  node_name: ekf_filter_node
+  parameter_file: ekf/agv1_ekf.yaml
+  config_status: pending_hardware_inputs
+
+urdf:
+  file: urdf/agv.urdf.xacro

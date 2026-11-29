@@ -1,0 +1,5 @@
+# NMPC 学习目录忽略项
+.venv/
+.venv-linux/
+__pycache__/
+*.pyc

@@ -1,0 +1,28 @@
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      obstacle_layer:
+        enabled: false
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      voxel_layer:
+        enabled: false
+
+collision_monitor:
+  ros__parameters:
+    observation_sources: []
+    scan:
+      enabled: false
+
+controller_server:
+  ros__parameters:
+    general_goal_checker:
+      xy_goal_tolerance: 0.20
+      yaw_goal_tolerance: 0.20
+    FollowPath:
+      max_vel_x: 0.08
+      max_speed_xy: 0.08
+      max_vel_theta: 0.35
+

@@ -1,0 +1,32 @@
+# Linux 目标机只认 LF。Windows 上的 CRLF 会让 .sh / .launch.py 直接报错。
+* text=auto eol=lf
+
+# Windows 本地脚本保持 CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 显式钉死 Linux 侧文本文件
+*.sh      text eol=lf
+*.py      text eol=lf
+*.yaml    text eol=lf
+*.yml     text eol=lf
+*.xacro   text eol=lf
+*.urdf    text eol=lf
+*.msg     text eol=lf
+*.srv     text eol=lf
+*.action  text eol=lf
+*.xml     text eol=lf
+CMakeLists.txt text eol=lf
+*.cmake   text eol=lf
+
+# 二进制资源
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.stl binary
+*.STL binary
+*.dae binary
+*.bag binary
+*.db3 binary

@@ -1,0 +1,19 @@
+perimeter_classic_task:
+  ros__parameters:
+    use_sim_time: true
+    side: front
+    vehicle_x: -0.888
+    vehicle_y: 0.0
+    vehicle_yaw: 0.0
+    vehicle_length: 4.676
+    vehicle_width: 1.848
+    agv_length: 1.50
+    agv_width: 1.28
+    staging_gap: 0.80
+    position_tolerance: 0.15
+    yaw_tolerance: 0.10
+    align_position_switch: 0.06
+    align_yaw_tolerance: 0.08
+    settle_time_s: 0.60
+    timeout_s: 120.0
+    output_root: ~/.ros/agv_perimeter_classic

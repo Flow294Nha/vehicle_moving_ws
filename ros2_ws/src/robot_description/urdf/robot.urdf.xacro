@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<!-- 骨架模型：先把坐标系和 TF 树跑通，尺寸/质量按实物替换。
+     约定：base_footprint 在地面，base_link 在车体几何中心。 -->
+<robot name="robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="base_mass"  value="5.0"/>
+  <xacro:property name="base_x"     value="0.40"/>
+  <xacro:property name="base_y"     value="0.30"/>
+  <xacro:property name="base_z"     value="0.15"/>
+
+  <material name="grey">
+    <color rgba="0.6 0.6 0.6 1.0"/>
+  </material>
+  <material name="orange">
+    <color rgba="0.9 0.5 0.1 1.0"/>
+  </material>
+
+  <link name="base_footprint"/>
+
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="${base_x} ${base_y} ${base_z}"/>
+      </geometry>
+      <material name="grey"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${base_x} ${base_y} ${base_z}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="${base_mass}"/>
+      <!-- 长方体近似惯量，实物请用 CAD 导出值替换 -->
+      <inertia
+        ixx="${base_mass * (base_y * base_y + base_z * base_z) / 12.0}" ixy="0" ixz="0"
+        iyy="${base_mass * (base_x * base_x + base_z * base_z) / 12.0}" iyz="0"
+        izz="${base_mass * (base_x * base_x + base_y * base_y) / 12.0}"/>
+    </inertial>
+  </link>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${base_z / 2.0}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- 激光雷达安装位：改 origin 对齐实物安装高度 -->
+  <link name="laser_link">
+    <visual>
+      <geometry>
+        <cylinder radius="0.035" length="0.05"/>
+      </geometry>
+      <material name="orange"/>
+    </visual>
+    <inertial>
+      <mass value="0.2"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+    </inertial>
+  </link>
+
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <origin xyz="0 0 ${base_z / 2.0 + 0.03}" rpy="0 0 0"/>
+  </joint>
+
+</robot>

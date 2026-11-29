@@ -1,0 +1,195 @@
+{
+  "frame": "map",
+  "simulation_proxy": true,
+  "limitation": "Gazebo Classic planar-motion proxy with scan/footprint checks; real steer-module dynamics are not modeled",
+  "agv": {
+    "length": 1.5,
+    "width": 1.28,
+    "reference": "geometric_center"
+  },
+  "vehicle": {
+    "x": -0.888,
+    "y": 0.0,
+    "yaw": 0.0,
+    "length": 4.676,
+    "width": 1.848,
+    "pose_source": "known simulation geometry"
+  },
+  "staging_gap": 0.8,
+  "footprint_padding": 0.05,
+  "start": {
+    "x": 4.35,
+    "y": 0.55,
+    "yaw": -2.75
+  },
+  "room_half_x": 8.85,
+  "room_half_y": 8.5,
+  "front_entry_requires_reverse_to_keep_vehicle_heading": true,
+  "position_tolerance_m": 0.15,
+  "yaw_tolerance_rad": 0.1,
+  "underbody_entry_enabled": false,
+  "dimension_configuration_id": "classic_vehicle_4676x1848_agv_1500x1280",
+  "dimension_cli_overrides": {},
+  "agv_design_status": "current Gazebo Classic test footprint",
+  "dimension_sources": {
+    "agv_length": "current Gazebo Classic simulation model: 1.50 m",
+    "agv_width": "current Gazebo Classic simulation model: 1.28 m",
+    "vehicle_length": "user supplied 2026-11-10: 4676, interpreted as mm",
+    "vehicle_width": "user supplied 2026-11-10: 1848, interpreted as mm"
+  },
+  "global_planning_envelope": {
+    "policy": "navfn_circumscribed_envelope_v1",
+    "padded_body_radius_m": 2.4382370680473215,
+    "raster_guard_m": 0.09571067811865477,
+    "inscribed_radius_m": 2.5339477461659765,
+    "circumradius_m": 2.5462084357335915,
+    "footprint": [
+      [
+        2.5462084357335915,
+        0.0
+      ],
+      [
+        2.497283754606041,
+        0.49674062364744853
+      ],
+      [
+        2.3523898592818453,
+        0.9743917837034769
+      ],
+      [
+        2.1170949409008792,
+        1.4145976139569882
+      ],
+      [
+        1.8004412512216141,
+        1.800441251221614
+      ],
+      [
+        1.4145976139569885,
+        2.1170949409008792
+      ],
+      [
+        0.974391783703477,
+        2.3523898592818453
+      ],
+      [
+        0.49674062364744875,
+        2.497283754606041
+      ],
+      [
+        1.559103005391566e-16,
+        2.5462084357335915
+      ],
+      [
+        -0.4967406236474484,
+        2.497283754606041
+      ],
+      [
+        -0.9743917837034768,
+        2.3523898592818453
+      ],
+      [
+        -1.4145976139569876,
+        2.11709494090088
+      ],
+      [
+        -1.800441251221614,
+        1.8004412512216141
+      ],
+      [
+        -2.1170949409008797,
+        1.4145976139569882
+      ],
+      [
+        -2.3523898592818453,
+        0.9743917837034772
+      ],
+      [
+        -2.497283754606041,
+        0.4967406236474495
+      ],
+      [
+        -2.5462084357335915,
+        3.118206010783132e-16
+      ],
+      [
+        -2.497283754606041,
+        -0.4967406236474488
+      ],
+      [
+        -2.3523898592818453,
+        -0.9743917837034766
+      ],
+      [
+        -2.11709494090088,
+        -1.4145976139569876
+      ],
+      [
+        -1.8004412512216146,
+        -1.800441251221614
+      ],
+      [
+        -1.4145976139569882,
+        -2.1170949409008792
+      ],
+      [
+        -0.9743917837034783,
+        -2.3523898592818444
+      ],
+      [
+        -0.4967406236474496,
+        -2.497283754606041
+      ],
+      [
+        -4.677309016174698e-16,
+        -2.5462084357335915
+      ],
+      [
+        0.4967406236474487,
+        -2.497283754606041
+      ],
+      [
+        0.9743917837034775,
+        -2.352389859281845
+      ],
+      [
+        1.4145976139569874,
+        -2.11709494090088
+      ],
+      [
+        1.8004412512216137,
+        -1.8004412512216146
+      ],
+      [
+        2.1170949409008792,
+        -1.4145976139569882
+      ],
+      [
+        2.3523898592818444,
+        -0.9743917837034785
+      ],
+      [
+        2.497283754606041,
+        -0.49674062364744975
+      ]
+    ],
+    "limitation": "Conservative global geometric envelope; can reject traversable narrow spaces; no actuator feasibility claim"
+  },
+  "localization_guard": {
+    "policy": "amcl_quality_guard_v1",
+    "thresholds": {
+      "max_age_s": 5.0,
+      "future_tolerance_s": 0.1,
+      "nominal_position_std_m": 0.15,
+      "nominal_yaw_std_rad": 0.1,
+      "stop_position_std_m": 0.75,
+      "stop_yaw_std_rad": 0.5,
+      "max_innovation_m": 0.5,
+      "max_innovation_rad": 0.35
+    },
+    "preflight": "One AMCL request_nomotion_update before sending navigation goal",
+    "endpoint_observation_protocol": "one_post_stop_bounded_scan_update_v2",
+    "endpoint_max_scan_age_s": 0.5,
+    "limitation": "Engineering diagnostics only; not proof of estimator accuracy or real hardware safety"
+  }
+}

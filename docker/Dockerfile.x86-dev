@@ -1,0 +1,39 @@
+# x86 开发容器：在 Windows/WSL2 上编 A 档包、跑测试、验证 launch 语法。
+# 跑不了 B/C 档（没有真硬件、没有 TensorRT）。
+#
+# 构建：docker build -t robot-dev:x86 docker/ -f docker/Dockerfile.x86-dev
+# 运行：docker run --rm -it -v "$PWD":/ws robot-dev:x86
+#
+# 注意：这是 amd64 镜像。Jetson 是 arm64，两者不通用，
+# 但 A 档包本来就该与架构无关。
+
+FROM ros:humble-ros-base
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV LANG=C.UTF-8
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        git \
+        python3-colcon-common-extensions \
+        python3-pip \
+        python3-pytest \
+        python3-rosdep \
+        rsync \
+        vim \
+        less \
+    && rm -rf /var/lib/apt/lists/*
+
+# 常用调试/可视化工具，按需取消注释（镜像会大不少）
+# RUN apt-get update && apt-get install -y --no-install-recommends \
+#         ros-humble-rviz2 ros-humble-rqt ros-humble-tf2-tools \
+#     && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /ws
+
+# 让 colcon / ros2 命令开箱可用
+RUN echo "source /opt/ros/humble/setup.bash" >> /root/.bashrc \
+    && echo "[ -f /ws/ros2_ws/install/setup.bash ] && source /ws/ros2_ws/install/setup.bash" >> /root/.bashrc
+
+CMD ["bash"]

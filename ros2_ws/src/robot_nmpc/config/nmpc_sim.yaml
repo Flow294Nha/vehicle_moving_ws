@@ -1,0 +1,25 @@
+nmpc_sim_node:
+  ros__parameters:
+    use_sim_time: true
+    target_topic: /control/target_pose
+    odometry_topic: /control/odom
+    chassis_feedback_topic: /chassis/feedback
+    controller_status_topic: /control/active_controller
+    command_topic: /control/nmpc_command
+    controller_name: nmpc
+    command_frame_id: base_link
+    command_ttl_s: 0.15
+    require_controller_status: true
+    legacy_target_topic: ""
+    legacy_odometry_topic: ""
+    legacy_joint_states_topic: ""
+    target_x: 3.0
+    target_y: 0.0
+    target_theta: 0.0
+    state_timeout: 0.5
+    goal_position_tolerance: 0.02
+    goal_heading_tolerance: 0.05
+    goal_settle_time: 0.5
+    wait_for_target: true
+    stop_on_solver_failure: true
+    status_log_period: 20

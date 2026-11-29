@@ -1,0 +1,38 @@
+agv_motion_selector:
+  ros__parameters:
+    active_controller: dwb
+    command_timeout_s: 0.25
+    command_ttl_s: 0.15
+
+agv_chassis_kinematics:
+  ros__parameters:
+    wheel_radius: 0.04
+    wheel_track: 0.27
+    steering_center_offset: 0.15
+    max_wheel_velocity: 12.0
+    # 0 disables the absolute steering-angle limit; velocity remains limited.
+    steering_limit: 0.0
+    steering_velocity_limit: 0.5
+    command_timeout_s: 0.25
+    command_ttl_s: 0.15
+
+agv_command_dispatcher:
+  ros__parameters:
+    execution_mode: sim_only
+    require_safety: false
+    safety_timeout_s: 0.5
+    command_timeout_s: 0.25
+    command_topic: /chassis/wheel_command
+    sim_command_topic: /sim/chassis/wheel_command
+    real_command_topic: /real/chassis/wheel_command
+    safety_status_topic: /safety/status
+
+agv_feedback_selector:
+  ros__parameters:
+    execution_mode: sim_only
+    active_feedback_source: sim
+    feedback_timeout_s: 0.5
+    odom_timeout_s: 0.5
+    feedback_topic: /chassis/feedback
+    odometry_topic: /control/odom
+    strict_frames: true

@@ -1,0 +1,248 @@
+schema_version: 1
+interface_version: "0.4.0"
+coordinate_convention: REP-103
+
+frame_contract:
+  vehicle_body: base_link
+  odometry:
+    header_frame_id: odom
+    child_frame_id: base_link
+  motion_command_body: base_link
+
+configuration:
+  chassis_kinematics: config/chassis_kinematics.yaml
+
+execution_contract:
+  owner: agv_arbiter
+  canonical_command:
+    name: /chassis/wheel_command
+    type: agv_interfaces/msg/WheelCommand
+  sim_command:
+    name: /sim/chassis/wheel_command
+    type: agv_interfaces/msg/WheelCommand
+  real_command:
+    name: /real/chassis/wheel_command
+    type: agv_interfaces/msg/WheelCommand
+  sim_feedback:
+    name: /sim/chassis/feedback
+    type: agv_interfaces/msg/ChassisFeedback
+  real_feedback:
+    name: /real/chassis/feedback
+    type: agv_interfaces/msg/ChassisFeedback
+  sim_odometry:
+    name: /sim/control/odom
+    type: nav_msgs/msg/Odometry
+  real_odometry:
+    name: /real/control/odom
+    type: nav_msgs/msg/Odometry
+  modes:
+    sim_only: [sim]
+    real_only: [real]
+    shadow: [sim, real]
+  feedback_policy: exactly_one_active_source
+
+topics:
+  wheel_detections:
+    name: /perception/wheel_detections
+    type: agv_interfaces/msg/WheelDetectionArray
+    producers: [perception]
+    consumers: [localization]
+    qos:
+      reliability: best_effort
+      durability: volatile
+      history: keep_last
+      depth: 1
+
+  vehicle_pose:
+    name: /localization/vehicle_pose
+    type: agv_interfaces/msg/VehiclePose
+    producers: [localization]
+    consumers: [task_manager, monitor]
+    qos:
+      reliability: reliable
+      durability: volatile
+      history: keep_last
+      depth: 1
+
+  target_pose:
+    name: /control/target_pose
+    type: agv_interfaces/msg/TargetPose
+    producers: [task_manager]
+    consumers: [controller]
+    qos:
+      reliability: reliable
+      durability: volatile
+      history: keep_last
+      depth: 1
+
+  reference_trajectory:
+    name: /control/reference_trajectory
+    type: agv_interfaces/msg/ReferenceTrajectory
+    producers: [path_planner, task_manager]
+    consumers: [mpc]
+    qos:
+      reliability: reliable
+      durability: volatile
+      history: keep_last
+      depth: 1
+
+  nav_command:
+    name: /control/nav_command
+    type: agv_interfaces/msg/MotionCommand
+    producers: [dwb_adapter]
+    consumers: [motion_selector]
+    qos:
+      reliability: reliable
+      durability: volatile
+      history: keep_last
+      depth: 1
+
+  nmpc_command:
+    name: /control/nmpc_command
+    type: agv_interfaces/msg/MotionCommand
+    producers: [nmpc]
+    consumers: [motion_selector]
+    qos:
+      reliability: reliable
+      durability: volatile
+      history: keep_last
+      depth: 1
+
+  selected_motion_command:
+    name: /control/command
+    type: agv_interfaces/msg/MotionCommand
+    producers: [motion_selector]
+    consumers: [chassis_kinematics]
+    qos:
+      reliability: reliable
+      durability: volatile
+      history: keep_last
+      depth: 1
+    steering_override:
+      producer: active_controller
+      consumer: chassis_kinematics
+      semantics: >-
+        When steering_override_valid is true, Chassis Kinematics uses the
+        absolute steering_angle_target instead of deriving steering from the
+        body twist. steering_velocity_limit still applies at execution.
+
+  wheel_command:
+    name: /chassis/wheel_command
+    type: agv_interfaces/msg/WheelCommand
+    producers: [chassis_kinematics]
+    consumers: [gazebo_driver, stm32_driver]
+    qos:
+      reliability: reliable
+      durability: volatile
+      history: keep_last
+      depth: 1
+
+  chassis_feedback:
+    name: /chassis/feedback
+    type: agv_interfaces/msg/ChassisFeedback
+    producers: [gazebo_driver, stm32_driver]
+    consumers: [chassis_kinematics, motion_selector, nmpc]
+    qos:
+      reliability: reliable
+      durability: volatile
+      history: keep_last
+      depth: 1
+    time_policy:
+      header_stamp: feedback_snapshot_time
+      sample_stamps: source_measurement_time
+      max_sample_skew_parameter: feedback.max_sample_skew_s
+      excess_skew_action: mark_degraded_with_FLAG_TIME_SKEW
+
+  vehicle_odometry:
+    name: /control/odom
+    type: nav_msgs/msg/Odometry
+    producers: [chassis_driver]
+    consumers: [nmpc, nav2]
+    qos:
+      reliability: reliable
+      durability: volatile
+      history: keep_last
+      depth: 1
+    frame_contract:
+      pose_frame: odom
+      twist_frame: base_link
+
+  active_controller:
+    name: /control/active_controller
+    type: agv_interfaces/msg/ControllerStatus
+    producers: [motion_selector]
+    consumers: [monitor, task_manager]
+    qos:
+      reliability: reliable
+      durability: transient_local
+      history: keep_last
+      depth: 1
+
+  lifting_status:
+    name: /lifting/status
+    type: agv_interfaces/msg/LiftingStatus
+    producers: [chassis_driver]
+    consumers: [safety, task_manager]
+    qos:
+      reliability: reliable
+      durability: transient_local
+      history: keep_last
+      depth: 1
+
+  safety_status:
+    name: /safety/status
+    type: agv_interfaces/msg/SafetyStatus
+    producers: [safety]
+    consumers: [all]
+    qos:
+      reliability: reliable
+      durability: volatile
+      history: keep_last
+      depth: 1
+
+failure_policy:
+  safety_status_missing: deny_motion
+  safety_status_stale: deny_motion
+  safety_status_invalid: deny_motion
+  safety_reset_required: deny_motion_until_authorized_reset
+  emergency_stop_latched: deny_motion
+  motion_command_expired: stop
+  motion_command_unknown_mode: stop
+  stale_switch_id: reject_proposal
+  wheel_command_expired: stop
+  wheel_command_unknown_sign: stop
+  kinematics_limited: mark_degraded_and_execute_within_limits
+  kinematics_unreachable: stop_and_report
+  trajectory_stale: stop_tracking
+  trajectory_start_already_passed: interpolate_at_current_time_if_covered
+  trajectory_past_last_point: stop_tracking
+  chassis_feedback_stale: stop_closed_loop_motion
+  chassis_feedback_excess_sample_skew: mark_degraded_and_stop_closed_loop_motion
+  infeasible_motion: stop_and_report
+  hardware_emergency_stop_source: dedicated_wired_or_safety_controller
+
+quality_policy:
+  task_manager:
+    good: advance_task
+    degraded: wait_for_better_quality_or_reduce_scope
+    invalid_or_stale: do_not_advance_dependent_task
+  localization:
+    good: update_normally
+    degraded: reduce_weight_and_mark_pose_degraded
+    invalid_or_stale: reject_measurement
+  nmpc:
+    good: track_normally
+    degraded: slow_down_or_request_observation
+    invalid_or_stale: stop_motion_that_depends_on_input
+  dwb:
+    good: navigate_normally
+    degraded: apply_configured_speed_and_clearance_reduction
+    invalid_or_stale: stop_when_safety_cannot_be_established
+
+planned_extensions:
+  coordination_vehicle_state:
+    priority: P2
+    status: reserved_not_implemented
+    concept: >-
+      Publish the transported vehicle pose and both AGV states from the
+      coordination manager. Do not overload the single-AGV VehiclePose type.
