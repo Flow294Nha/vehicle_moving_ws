@@ -1,0 +1,11 @@
+<class_libraries>
+  <library path="sci_dwb_critics">
+    <class type="sci_dwb_critics::SpatiotemporalObstacleCritic" base_class_type="dwb_core::TrajectoryCritic">
+      <description>
+        Occlusion-aware spatiotemporal DWB trajectory critic supporting unified
+        merged, time_aligned, and time_aligned_occlusion modes with oriented-box
+        braking reachable sets and multi-disc rectangular robot footprints.
+      </description>
+    </class>
+  </library>
+</class_libraries>

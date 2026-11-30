@@ -1,0 +1,36 @@
+agv_wheel_perception:
+  ros__parameters:
+    # LiDAR mounting relative to base_link (REP-103: x forward, y left)
+    x_lidar_m: 0.0
+    y_lidar_m: 0.0
+    yaw_lidar_rad: 0.0
+    range_min_m: 0.12
+    range_max_m: 5.50
+
+    # 2D tire-circle segmentation & bounded soft-L1 fit
+    cluster_gap_m: 0.12
+    min_cluster_points: 6
+    max_cluster_span_m: 0.65
+    tire_scan_radius_m: 0.19
+    radius_min_m: 0.10
+    radius_max_m: 0.36
+    radius_prior_weight: 0.25
+    fit_rms_max_m: 0.025
+
+    # Passenger-car axle pairing & static odom EMA lock
+    axle_index: 0
+    track_min_m: 1.30
+    track_max_m: 1.90
+    max_entry_yaw_rad: 0.85
+    odom_gate_m: 0.40
+    confirm_frames: 4
+    odom_filter_alpha: 0.30
+
+    # Canonical topic contract (agv_interfaces v0.4.0)
+    scan_topic: "/scan"
+    odom_topic: "/control/odom"
+    wheel_topic: "/perception/wheel_detections"
+    target_topic: "/control/target_pose"
+    publish_target_pose: false
+    validity_s: 0.35
+    source_name: "agv_wheel_perception"
