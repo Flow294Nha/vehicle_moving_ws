@@ -154,13 +154,14 @@ def generate_launch_description():
         executable="arbiter_node",
         name="agv_arbiter",
         output="screen",
+        parameters=[{"use_sim_time": True}],
     )
     mission_manager = Node(
         package="missionmanager",
         executable="mission_manager_node",
         name="mission_manager",
         output="screen",
-        parameters=[{"use_sim_time": "true"}],
+        parameters=[{"use_sim_time": True}],
     )
 
     episode_manager = Node(
