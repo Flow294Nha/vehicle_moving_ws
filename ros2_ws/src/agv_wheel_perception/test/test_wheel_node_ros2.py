@@ -43,7 +43,8 @@ def _make_two_tire_scan(stamp_sec: int) -> LaserScan:
     return msg
 
 
-def test_wheel_detector_node_ros2_contract():
+def test_wheel_detector_node_ros2_contract(monkeypatch):
+    monkeypatch.setenv('ROS_DOMAIN_ID', '71')
     rclpy.init()
     detector = None
     harness = None

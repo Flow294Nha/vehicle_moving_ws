@@ -22,6 +22,7 @@ setup(
     entry_points={
         "console_scripts": [
             "dwb_motion_adapter = motion_controller.dwb_motion_adapter:main",
+            "manual_motion_adapter = motion_controller.manual_motion_adapter:main",
         ],
     },
 )

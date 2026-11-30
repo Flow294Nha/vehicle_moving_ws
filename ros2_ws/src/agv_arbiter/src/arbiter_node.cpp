@@ -31,13 +31,15 @@ public:
     command_timeout_s_ = declare_parameter("command_timeout_s", 0.25);
     command_ttl_s_ = declare_parameter("command_ttl_s", 0.15);
     switch_hold_s_ = declare_parameter("switch_hold_s", 0.10);
+    status_publish_period_s_ = declare_parameter("status_publish_period_s", 0.10);
     update_rate_hz_ = declare_parameter("update_rate_hz", 50.0);
     max_wheel_velocity_ = declare_parameter("max_wheel_velocity", 12.0);
     max_steering_angle_ = declare_parameter("max_steering_angle", 0.0);
 
     command_pub_ = create_publisher<WheelCommand>("/control/command", 10);
     status_pub_ = create_publisher<ControllerStatus>(
-      "/control/active_controller", 10);
+      "/control/active_controller",
+      rclcpp::QoS(1).reliable().transient_local());
     nav_sub_ = create_subscription<WheelCommand>(
       "/control/nav_command", 10,
       [this](WheelCommand::SharedPtr msg) {on_proposal(Source::NAV, *msg);});
@@ -78,9 +80,9 @@ private:
       return;
     }
     response.switch_id = switch_id_;
-    if (request.mode == current_mode_ && !switching_) {
+    if (request.mode == current_mode_) {
       response.accepted = true;
-      response.message = "mode already active";
+      response.message = switching_ ? "switch already in progress" : "mode already active";
       return;
     }
     previous_mode_ = current_mode_;
@@ -123,7 +125,10 @@ private:
       const auto elapsed = now() - switch_started_;
       if (elapsed.seconds() >= switch_hold_s_) {
         switching_ = false;
-        publish_status(ControllerStatus::STATE_ACTIVE);
+        publish_status(
+          current_mode_ == SetControlMode::Request::MODE_STOP ?
+          ControllerStatus::STATE_STOPPED :
+          ControllerStatus::STATE_ACTIVE);
         RCLCPP_INFO(get_logger(), "Arbiter switched to mode %u, switch_id=%llu",
           current_mode_,
           static_cast<unsigned long long>(switch_id_));
@@ -131,6 +136,12 @@ private:
         publish_stop(switch_id_);
       }
       return;
+    }
+    if ((now() - last_status_pub_).seconds() >= status_publish_period_s_) {
+      publish_status(
+        current_mode_ == SetControlMode::Request::MODE_STOP ?
+        ControllerStatus::STATE_STOPPED :
+        ControllerStatus::STATE_ACTIVE);
     }
     if (current_mode_ == SetControlMode::Request::MODE_STOP) {
       publish_stop(switch_id_);
@@ -180,6 +191,7 @@ private:
     status.reason = reason_;
     status.quality.status = DataQuality::STATUS_GOOD;
     status.quality.source = "agv_arbiter";
+    last_status_pub_ = now();
     status_pub_->publish(status);
   }
 
@@ -208,6 +220,7 @@ private:
   double command_timeout_s_;
   double command_ttl_s_;
   double switch_hold_s_;
+  double status_publish_period_s_;
   double update_rate_hz_;
   double max_wheel_velocity_;
   double max_steering_angle_;
@@ -222,6 +235,7 @@ private:
   std::optional<WheelCommand> latest_;
   rclcpp::Time latest_rx_;
   rclcpp::Time switch_started_;
+  rclcpp::Time last_status_pub_;
   rclcpp::Publisher<WheelCommand>::SharedPtr command_pub_;
   rclcpp::Publisher<ControllerStatus>::SharedPtr status_pub_;
   rclcpp::Subscription<WheelCommand>::SharedPtr nav_sub_;

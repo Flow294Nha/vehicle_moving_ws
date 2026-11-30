@@ -34,3 +34,21 @@ agv_wheel_perception:
     publish_target_pose: false
     validity_s: 0.35
     source_name: "agv_wheel_perception"
+
+agv_vehicle_pose_estimator:
+  ros__parameters:
+    wheel_topic: "/perception/wheel_detections"
+    odom_topic: "/control/odom"
+    vehicle_pose_topic: "/localization/vehicle_pose"
+    mission_target_topic: "/mission/target_pose"
+    publish_mission_target: false
+    standoff_distance_m: 0.0
+    axle_index: 0
+    track_min_m: 1.30
+    track_max_m: 1.90
+    confirm_frames: 3
+    ema_alpha: 0.30
+    odom_gate_m: 0.45
+    validity_s: 0.50
+    child_frame_id: "vehicle_base_link"
+    source_name: "agv_vehicle_pose_estimator"

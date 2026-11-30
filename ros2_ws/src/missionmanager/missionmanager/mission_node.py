@@ -4,7 +4,7 @@ import math
 import time
 
 from action_msgs.msg import GoalStatus
-from agv_interfaces.msg import ControllerStatus, TargetPose
+from agv_interfaces.msg import ControllerStatus, DataQuality, TargetPose
 from agv_interfaces.srv import SetControlMode
 from builtin_interfaces.msg import Time
 from geometry_msgs.msg import PoseStamped
@@ -53,6 +53,8 @@ class MissionManagerNode(Node):
 
         self._mode_future = None
         self._mode_pending = None
+        self._mode_request_sent_s = None
+        self._nav_goal_future = None
         self._nav_handle = None
         self._nav_result_future = None
         self._nmpc_target_sent = False
@@ -168,7 +170,11 @@ class MissionManagerNode(Node):
         return callback
 
     def _reset_step_state(self):
+        self._mode_future = None
+        self._mode_request_sent_s = None
         self._nmpc_target_sent = False
+        self.nmpc_reached = False
+        self._nav_goal_future = None
         if self._nav_handle is not None:
             self._nav_handle.cancel_goal_async()
         self._nav_handle = None
@@ -204,6 +210,8 @@ class MissionManagerNode(Node):
                 }[arbiter_mode]
                 if node._mode_confirmed(arbiter_mode, controller):
                     return Status.SUCCESS
+                if node._mode_transitioning_to(controller):
+                    return Status.RUNNING
                 node._request_mode(arbiter_mode)
                 return Status.RUNNING
 
@@ -257,18 +265,21 @@ class MissionManagerNode(Node):
                 if node.target_pose is None:
                     return Status.RUNNING
                 if node._nav_handle is None:
-                    if not node.nav_client.server_is_ready():
+                    if node._nav_goal_future is None:
+                        if not node.nav_client.server_is_ready():
+                            return Status.RUNNING
+                        goal = NavigateToPose.Goal()
+                        goal.pose = node.target_pose
+                        node._nav_goal_future = node.nav_client.send_goal_async(goal)
                         return Status.RUNNING
-                    goal = NavigateToPose.Goal()
-                    goal.pose = node.target_pose
-                    future = node.nav_client.send_goal_async(goal)
-                    while not future.done():
-                        rclpy.spin_once(node, timeout_sec=0.01)
-                    node._nav_handle = future.result()
+                    if not node._nav_goal_future.done():
+                        return Status.RUNNING
+                    node._nav_handle = node._nav_goal_future.result()
+                    node._nav_goal_future = None
                     if node._nav_handle is None or not node._nav_handle.accepted:
                         return Status.FAILURE
                     node._nav_result_future = node._nav_handle.get_result_async()
-                if node._nav_result_future.done():
+                if node._nav_result_future is not None and node._nav_result_future.done():
                     result = node._nav_result_future.result()
                     node._nav_handle = None
                     node._nav_result_future = None
@@ -284,13 +295,33 @@ class MissionManagerNode(Node):
     def _request_mode(self, arbiter_mode):
         if self._mode_future is not None:
             if not self._mode_future.done():
-                return
+                if (
+                    self._mode_request_sent_s is not None
+                    and time.monotonic() - self._mode_request_sent_s < 1.0
+                ):
+                    return
             self._mode_future = None
+            self._mode_request_sent_s = None
+        if not self.mode_client.service_is_ready():
+            return
         request = SetControlMode.Request()
         request.mode = arbiter_mode
         request.reason = "mission behavior tree"
         self._mode_pending = arbiter_mode
+        self._mode_request_sent_s = time.monotonic()
         self._mode_future = self.mode_client.call_async(request)
+
+    def _mode_transitioning_to(self, controller):
+        if (
+            self.arbiter_status is None
+            or self.arbiter_rx_s is None
+            or time.monotonic() - self.arbiter_rx_s > 0.5
+        ):
+            return False
+        return (
+            self.arbiter_status.state == ControllerStatus.STATE_TRANSITIONING
+            and self.arbiter_status.target_controller == controller
+        )
 
     def _mode_confirmed(self, arbiter_mode, controller):
         if self._mode_future is not None:
@@ -339,6 +370,10 @@ class MissionManagerNode(Node):
         msg.valid_until = plus_seconds(msg.header.stamp, 60.0)
         msg.target_pose.pose = pose.pose
         msg.covariance_valid = False
+        msg.quality.status = DataQuality.STATUS_GOOD
+        msg.quality.confidence = 1.0
+        msg.quality.completeness = 1.0
+        msg.quality.valid_until = msg.valid_until
         msg.quality.source = "mission_manager"
         self.target_pub.publish(msg)
 

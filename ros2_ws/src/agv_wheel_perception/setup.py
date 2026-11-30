@@ -24,6 +24,7 @@ setup(
     entry_points={
         'console_scripts': [
             'wheel_detector_node = agv_wheel_perception.wheel_detector_node:main',
+            'vehicle_pose_estimator = agv_wheel_perception.vehicle_pose_estimator:main',
         ],
     },
 )
