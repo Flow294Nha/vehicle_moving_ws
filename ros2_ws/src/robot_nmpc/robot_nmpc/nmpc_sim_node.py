@@ -483,7 +483,7 @@ class NmpcSimNode(Node):
                 % (self.odometry_topic, self.feedback_topic)
             )
             return
-        authorized, _ = self._controller_authorization(now)
+        authorized, switch_id = self._controller_authorization(now)
         if not authorized:
             self._publish_stop()
             self._warn_throttled(
@@ -525,7 +525,7 @@ class NmpcSimNode(Node):
         solve_start = time.monotonic()
         cmd = self.controller.step(state)
         solve_ms = (time.monotonic() - solve_start) * 1000.0
-        self._publish_command(cmd)
+        self._publish_wheel_command(cmd, switch_id)
         self._step_count += 1
 
         status = self.controller.last["status"] if self.controller.last else "unknown"
