@@ -51,6 +51,13 @@ class WheelDetectorNode(Node):
             yaw_lidar_rad=float(self.declare_parameter('yaw_lidar_rad', 0.0).value),
             range_min_m=float(self.declare_parameter('range_min_m', 0.12).value),
             range_max_m=float(self.declare_parameter('range_max_m', 5.50).value),
+            enable_self_filter=bool(self.declare_parameter('enable_self_filter', True).value),
+            self_filter_half_length_m=float(
+                self.declare_parameter('self_filter_half_length_m', 0.80).value
+            ),
+            self_filter_half_width_m=float(
+                self.declare_parameter('self_filter_half_width_m', 0.70).value
+            ),
         )
         cfg = DetectorConfig(
             cluster_gap_m=float(self.declare_parameter('cluster_gap_m', 0.12).value),

@@ -23,6 +23,9 @@ class LidarMounting:
     yaw_lidar_rad: float = 0.0
     range_min_m: float = 0.12
     range_max_m: float = 5.50
+    enable_self_filter: bool = True
+    self_filter_half_length_m: float = 0.80
+    self_filter_half_width_m: float = 0.70
 
 
 @dataclass(frozen=True)
@@ -146,6 +149,14 @@ def detect_tire_circles_in_body(
         lidar.x_lidar_m + rv * np.cos(av),
         lidar.y_lidar_m + rv * np.sin(av),
     ])
+    if lidar.enable_self_filter:
+        outside_body = (
+            (np.abs(pts_b[:, 0]) > lidar.self_filter_half_length_m)
+            | (np.abs(pts_b[:, 1]) > lidar.self_filter_half_width_m)
+        )
+        pts_b = pts_b[outside_body]
+        if len(pts_b) < cfg.min_cluster_points:
+            return []
 
     clusters = cluster_scan_points(pts_b, cfg.cluster_gap_m, cfg.min_cluster_points)
     lidar_origin_b = np.array([lidar.x_lidar_m, lidar.y_lidar_m], dtype=float)

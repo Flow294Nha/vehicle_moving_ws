@@ -1,0 +1,11 @@
+stm32_chassis_driver:
+  ros__parameters:
+    # Use "mock" on x86/WSL development hosts; switch to "serial" on Jetson once STM32 firmware is ready.
+    transport_mode: "mock"
+    serial_port: "/dev/ttyUSB0"
+    wheel_radius_m: 0.04
+    wheel_track_m: 0.27
+    command_timeout_s: 0.25
+    mcu_timeout_s: 0.25
+    max_sample_skew_s: 0.05
+    update_rate_hz: 50.0

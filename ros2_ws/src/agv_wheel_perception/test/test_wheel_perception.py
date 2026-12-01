@@ -111,3 +111,25 @@ def test_empty_scan_returns_no_detections():
     assert info['pair_found'] is False
     assert info['num_circles'] == 0
     assert info['target_odom'] is None
+
+
+def test_self_footprint_filter_rejects_own_chassis_and_keeps_external_tires():
+    angles = np.linspace(-math.pi, math.pi, 720, endpoint=False)
+    # Include fake self-hits on the AGV's own servo housing (0.30, 0.0) and rear corner (-0.65, 0.50)
+    # alongside two unoccluded external front tires at (2.20, +0.80) and (2.20, -0.80).
+    circles = [
+        (0.30, 0.0, 0.05),
+        (-0.65, 0.50, 0.12),
+        (2.20, 0.80, 0.19),
+        (2.20, -0.80, 0.19),
+    ]
+    ranges = _raycast_circles(angles, circles)
+    lidar = LidarMounting(
+        range_min_m=0.10,
+        enable_self_filter=True,
+        self_filter_half_length_m=0.80,
+        self_filter_half_width_m=0.70,
+    )
+    wheels = detect_tire_circles_in_body(ranges, angles, lidar, DetectorConfig())
+    assert len(wheels) == 2
+    assert all(w.cx_b > 1.5 for w in wheels)

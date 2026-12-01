@@ -6,6 +6,10 @@ agv_wheel_perception:
     yaw_lidar_rad: 0.0
     range_min_m: 0.12
     range_max_m: 5.50
+    # Exclude self-hits inside AGV body rectangle (1.500 x 1.288 m + 5 cm margin)
+    enable_self_filter: true
+    self_filter_half_length_m: 0.80
+    self_filter_half_width_m: 0.70
 
     # 2D tire-circle segmentation & bounded soft-L1 fit
     cluster_gap_m: 0.12
