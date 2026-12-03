@@ -1,0 +1,45 @@
+# Stage 0 静置台架元数据模板（每停位单独保存一份，严禁留默认假设当实测值）
+stance_id: "S0_centerline"          # S0_centerline 或 S1_peek_0346
+date_local: "2026-12-XX"
+operator: ""
+
+# 1. 车辆静止摆位实测（相对通道与冲突区入口）
+vehicle_pose_measured:
+  lateral_offset_y_m: 0.000         # 0.000 (中线) 或 +0.346 (侧移)
+  d_front_to_entry_m: 0.300         # 车头壳最前缘到冲突区入口线的实测距离 [m]
+  chassis_yaw_deg: 0.0              # 车身纵轴相对通道方向实测偏角 [deg]
+  corridor_width_m: 3.60            # 实测通道净宽 [m]
+  pillar_edge_desc: ""              # 立柱边缘相对冲突区入口的实测位置说明
+
+# 2. 宇树 4D LiDAR L2 实际支架外参（相对 base_link）
+lidar_extrinsics_measured:
+  model: "Unitree 4D LiDAR L2"
+  dx_m: 0.000                       # 光学中心相对车体几何中心前后偏置 [m]
+  dy_m: 0.000                       # 左右偏置 [m]
+  z_above_ground_m: 0.085           # 光学中心离地高度 [m]
+  roll_deg: 0.0
+  pitch_deg: 0.0
+  yaw_deg: 0.0
+  base_frame: "base_link"
+  sensor_frame: "unilidar_lidar"
+
+# 3. 驱动与切片实际运行参数（须与 runtime_lidar_params.yaml 一致）
+driver_and_slicer_runtime:
+  perception_mode: "3d_height_slice"  # 3d_height_slice | native_2d_180_192 | other
+  cloud_scan_num_actual: 18           # 仅作占位，实测前务必核对实际运行值
+  use_system_timestamp_actual: true
+  slice_z_min_m: 0.05
+  slice_z_max_m: 1.00
+  slice_topic: "/scan"
+  raw_cloud_topic: "/unilidar/cloud"
+  tracker_event_topic: "/tracker/confirm_events"
+  mark_event_topic: "/stage0/mark_event"
+
+# 4. 已知背景自遮挡参照扫测（无参照墙/标靶时请设 enabled: false）
+self_occlusion_reference:
+  enabled: false                      # 仅当 360 deg 四周有已知近距墙面或参照标靶扫测时置 true
+  ref_range_min_m: 1.20               # 已知参照墙/标靶最近距离 [m]
+  ref_range_max_m: 3.00               # 已知参照墙/标靶最远距离 [m]
+  chassis_max_radius_m: 1.05          # 车体自身最大半径（用于识别打在车壳上的近距回波）[m]
+  ref_azimuth_sectors_deg:            # 确实布置了已知参照墙/标靶的方位角区间（[-180, 180]）
+    - [-180.0, 180.0]

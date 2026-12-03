@@ -1,0 +1,7 @@
+stance_id,trial_id,mark_id,s_cross_lane_m,target_x_sensor_m,target_y_sensor_m,target_radius_m,t_start_s,t_end_s,motion_mode,notes
+S0_centerline,T01,M01,0.50,1.10,-0.50,0.25,0.0,0.0,static_step,near conflict entry (check pillar shadow)
+S0_centerline,T01,M02,1.00,1.10,-1.00,0.25,0.0,0.0,static_step,pillar edge transition
+S0_centerline,T01,M03,1.50,1.10,-1.50,0.25,0.0,0.0,static_step,emerging past pillar
+S0_centerline,T01,M04,2.00,1.10,-2.00,0.25,0.0,0.0,static_step,clear cross-lane mark
+S0_centerline,T01,M05,3.00,1.10,-3.00,0.25,0.0,0.0,static_step,farther cross-lane mark
+S0_centerline,T02,EMERGE_01,1.50,1.10,-1.50,0.45,0.0,0.0,dynamic_emerge,continuous emergence from behind pillar
