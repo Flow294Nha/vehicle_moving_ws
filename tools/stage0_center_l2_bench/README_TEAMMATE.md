@@ -1,4 +1,4 @@
-# 队友实测交接包（Stage 0：小框架 + 中置宇树 4D L2，Ubuntu 22.04 · ROS 2 Humble）
+# 队友实测交接包（Stage 0：小框架 + 前装低头 10° 宇树 4D L2，Ubuntu 22.04 · ROS 2 Humble）
 
 > **免改主仓库**：本包为独立运行工具，**不需要修改 `vehicle_moving_ws` 任何文件**，也不需要额外 `apt install` 插件（仅依赖车机已有的 ROS 2 Humble + `numpy`；如需在车机本机跑离线验包脚本，另需 `python3-matplotlib`、`python3-yaml`）。
 
@@ -14,11 +14,11 @@
 ## 二、现场 3 步录完第一段 20 秒短包（全在 22.04 车机本机跑）
 
 ### 准备（3 分钟）
-1. 小框架（装好中置宇树 L2）静止摆在立柱前，在柱后横穿车道地上贴 **1 条胶带标线 `M01`**。
+1. 小框架（装好**前装低头 10° 宇树 L2**）静止摆在立柱前，在柱后横穿车道地上贴 **1 条胶带标线 `M01`**。
 2. 卷尺量 3 个数记在手机备忘录：
-   - L2 光学中心相对小框架中心 `(dx, dy)` 与离地高度 `z`（米）；
-   - 假想车头最前缘距路口入口线距离 `d_front`（米）；
-   - `M01` 相对雷达光学中心的坐标 `(x, y)`（正前 `+x`、正左 `+y`、正右 `-y`）。
+   - L2 光学中心相对小框架中心 `(dx, dy)`、离地高度 `z`（米）与实际俯倾角 `pitch_deg`（低头 10° 填 `10.0`）；
+   - 车头最前缘距路口入口线距离 `d_front`（米）；
+   - `M01` 相对雷达光学中心正下方的**地面水平坐标** `(x, y)`（正前 `+x`、正左 `+y`、正右 `-y`）。
 
 ### 终端 1：起你现有的宇树 L2 驱动
 ```bash
@@ -33,19 +33,22 @@ ros2 run unitree_lidar_ros2 unitree_lidar_ros2_node --ros-args \
   -p imu_frame:=unilidar_imu -p imu_topic:=unilidar/imu
 ```
 
-### 终端 2：起本包的高度切片 + 2 帧在线跟踪节点（注意：启动后前 4 秒请保持空背景！）
+### 终端 2：起本包的水平校正高度切片 + 2 帧在线跟踪节点（注意：启动后前 4 秒请保持空背景！）
 ```bash
 cd /path/to/teammate_stage0_handoff_humble
 source /opt/ros/humble/setup.bash
-python3 stage0_slice_and_track_node.py --z-min 0.05 --z-max 1.00 --bg-calib-sec 4.0
+# 默认 --pitch-deg 10.0（低头 10°），先将 3D 点云旋平到水平系再按 [0.00, 1.00] m 切 /scan，防止斜切地板！
+# 若雷达平装，改传 --pitch-deg 0.0 即可；启动后会自动读取 /unilidar/imu 前 30 帧打印实测倾角供核对
+python3 stage0_slice_and_track_node.py --pitch-deg 10.0 --z-min 0.00 --z-max 1.00 --bg-calib-sec 4.0
 ```
-> 节点会自动在前 **4 秒** 学习空背景墙面/立柱，终端打印 **`Static background calibrated ... Tracking ACTIVE.`** 即可开始录包（或者先开终端 3 录包再让目标在第 5 秒出现，效果更好）。
+> 节点会自动在前 **4 秒** 学习空背景墙面/立柱，终端打印 **`Static background calibrated ... Tracking ACTIVE.`** 即可开始录包（同时留意终端打印的 **`IMU static gravity check`** 是否与 10° 一致）。
 
-### 终端 3：一键发静态 TF + 存参数 + 录 20 秒短包
+### 终端 3：一键发双层静态 TF + 存参数 + 录 20 秒短包
 ```bash
 cd /path/to/teammate_stage0_handoff_humble
-# 把最后三个数 0.0 0.0 0.085 换成你卷尺量出的实测 dx dy z（米）
-bash record_stage0_short_bag.sh short_test_01 0.0 0.0 0.085
+# 参数顺序: <run_name> [dx_m] [dy_m] [z_m] [pitch_deg] [roll_deg]
+# 示例：雷达在车头 dx=0.80, dy=0.0, 离地 z=0.20 m, 往前低头 pitch=10.0°
+bash record_stage0_short_bag.sh short_test_01 0.80 0.0 0.20 10.0 0.0
 ```
 **回车开录后，照秒表做这 1 个动作（约 20 秒）：**
 1. **0 ~ 5 秒**：人闪开，目标藏在立柱后完全看不见（纯空背景）；

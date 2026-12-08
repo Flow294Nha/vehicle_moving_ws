@@ -1,17 +1,28 @@
 #!/usr/bin/env bash
-# Stage 0 One-Click Static TF + Param Snapshot + 4-Layer Rosbag Recorder (Ubuntu 22.04 Humble / 24.04 Jazzy)
+# Stage 0 One-Click Static TF (Tilt-Aware) + Param Snapshot + 4-Layer Rosbag Recorder
+# Supports Ubuntu 22.04 (ROS 2 Humble) and Ubuntu 24.04 (ROS 2 Jazzy).
+#
+# Publishes clean two-stage static TF so raw 3D cloud AND level-corrected 2D /scan both
+# resolve accurately to base_link without double-rotating:
+#   1) base_link -> unilidar_lidar_level  (translation dx, dy, dz; zero rotation)
+#   2) unilidar_lidar_level -> unilidar_lidar (zero translation; roll, pitch, yaw)
 #
 # Usage:
-#   bash record_stage0_short_bag.sh <run_name> [dx_m] [dy_m] [z_m]
-# Example:
-#   bash record_stage0_short_bag.sh short_test_01 0.0 0.0 0.085
+#   bash record_stage0_short_bag.sh <run_name> [dx_m] [dy_m] [z_m] [pitch_deg] [roll_deg]
+# Example (front-mounted L2 tilted 10 deg nose-down, 0.20 m above ground):
+#   bash record_stage0_short_bag.sh short_test_01 0.80 0.0 0.20 10.0 0.0
 
 set -e
 
 RUN_NAME="${1:-short_test_01}"
-DX="${2:-0.0}"
+DX="${2:-0.80}"
 DY="${3:-0.0}"
-DZ="${4:-0.085}"
+DZ="${4:-0.20}"
+PITCH_DEG="${5:-10.0}"
+ROLL_DEG="${6:-0.0}"
+
+PITCH_RAD="$(python3 -c "import math; print(f'{math.radians(float(\"${PITCH_DEG}\")):.6f}')")"
+ROLL_RAD="$(python3 -c "import math; print(f'{math.radians(float(\"${ROLL_DEG}\")):.6f}')")"
 
 if [ -f /opt/ros/humble/setup.bash ]; then
   source /opt/ros/humble/setup.bash
@@ -27,16 +38,25 @@ mkdir -p "${OUT_DIR}"
 
 echo "============================================================"
 echo " Stage 0 Recording -> ${OUT_DIR}"
-echo " Static TF: base_link -> unilidar_lidar (dx=${DX}, dy=${DY}, z=${DZ})"
+echo " Static TF 1: base_link -> unilidar_lidar_level (dx=${DX}, dy=${DY}, z=${DZ})"
+echo " Static TF 2: unilidar_lidar_level -> unilidar_lidar (pitch=${PITCH_DEG} deg = ${PITCH_RAD} rad, roll=${ROLL_DEG} deg)"
 echo "============================================================"
 
-# 1. Start static TF bridging base_link -> unilidar_lidar (robot.urdf.xacro uses laser_link)
+# 1a. Pure translation to horizontal level frame at LiDAR origin (used by /scan & tracker)
 ros2 run tf2_ros static_transform_publisher \
   --x "${DX}" --y "${DY}" --z "${DZ}" \
   --roll 0 --pitch 0 --yaw 0 \
-  --frame-id base_link --child-frame-id unilidar_lidar &
-TF_PID=$!
-trap 'echo "Stopping static TF (PID ${TF_PID})..."; kill ${TF_PID} 2>/dev/null || true' EXIT
+  --frame-id base_link --child-frame-id unilidar_lidar_level &
+TF_LVL_PID=$!
+
+# 1b. Pure mount tilt from horizontal level frame to tilted physical sensor frame (used by /unilidar/cloud)
+ros2 run tf2_ros static_transform_publisher \
+  --x 0 --y 0 --z 0 \
+  --roll "${ROLL_RAD}" --pitch "${PITCH_RAD}" --yaw 0 \
+  --frame-id unilidar_lidar_level --child-frame-id unilidar_lidar &
+TF_TILT_PID=$!
+
+trap 'echo "Stopping static TFs..."; kill ${TF_LVL_PID} ${TF_TILT_PID} 2>/dev/null || true' EXIT
 
 sleep 0.8
 

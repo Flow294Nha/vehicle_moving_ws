@@ -1115,8 +1115,43 @@ def inspect_stage0_bag(args: argparse.Namespace) -> int:
     raw_pkt_hz = (len(raw_frames) - 1) / max(raw_frames[-1].header_t_s - raw_frames[0].header_t_s, 1e-6) if len(raw_frames) >= 2 else 0.0
     slice_pkt_hz = (len(slice_frames) - 1) / max(slice_frames[-1].header_t_s - slice_frames[0].header_t_s, 1e-6) if len(slice_frames) >= 2 else 0.0
 
+    # --- 1b. Level-frame resolution for tilted LiDAR mounts (e.g. 10 deg nose-down L2) ---
+    T_base_from_sensor = tf_graph.lookup(base_frame, sensor_frame, t_mid_bag) if (base_frame and sensor_frame) else None
+    detected_pitch_deg = 0.0
+    detected_roll_deg = 0.0
+    if T_base_from_sensor is not None:
+        R_bs = T_base_from_sensor[:3, :3]
+        # R = Rz(yaw) @ Ry(pitch) @ Rx(roll) -> R[2,0] = -sin(pitch), R[2,1] = cos(pitch)*sin(roll), R[2,2] = cos(pitch)*cos(roll)
+        detected_pitch_deg = float(math.degrees(math.asin(max(-1.0, min(1.0, -float(R_bs[2, 0]))))))
+        detected_roll_deg = float(math.degrees(math.atan2(float(R_bs[2, 1]), float(R_bs[2, 2]))))
+
+    eval_frame = sensor_frame
+    T_eval_from_sensor = np.eye(4, dtype=np.float64)
+    raw_leveled = False
+    if slice_frame and sensor_frame and slice_frame != sensor_frame:
+        T_sl_s = tf_graph.lookup(slice_frame, sensor_frame, t_mid_bag)
+        if T_sl_s is not None and float(np.linalg.norm(T_sl_s[:3, 3])) < 0.05:
+            eval_frame = slice_frame
+            T_eval_from_sensor = T_sl_s
+            raw_leveled = True
+    if (not raw_leveled) and (T_base_from_sensor is not None) and (abs(detected_pitch_deg) > 0.5 or abs(detected_roll_deg) > 0.5):
+        T_eval_from_sensor = np.eye(4, dtype=np.float64)
+        T_eval_from_sensor[:3, :3] = T_base_from_sensor[:3, :3]
+        raw_leveled = True
+
+    if raw_leveled:
+        from dataclasses import replace as _dc_replace
+        R_es = T_eval_from_sensor[:3, :3]
+        t_es = T_eval_from_sensor[:3, 3]
+        raw_frames_eval: List[RawFrameSummary] = []
+        for rf in raw_frames:
+            pts_lvl = ((rf.points_xyz @ R_es.T) + t_es) if rf.points_xyz.shape[0] > 0 else rf.points_xyz
+            raw_frames_eval.append(_dc_replace(rf, frame_id=eval_frame, points_xyz=pts_lvl))
+    else:
+        raw_frames_eval = raw_frames
+
     # --- 2. Measured per-azimuth revisit period from per-point timestamps ---
-    revisit = measure_azimuth_revisit(raw_frames, bin_deg=args.az_bin_deg)
+    revisit = measure_azimuth_revisit(raw_frames_eval, bin_deg=args.az_bin_deg)
 
     # --- 3. Reference-backed self-occlusion polar map ---
     ref_cfg = dict(meta_cfg.get("self_occlusion_reference", {}))
@@ -1125,7 +1160,7 @@ def inspect_stage0_bag(args: argparse.Namespace) -> int:
         ref_cfg["ref_range_min_m"] = float(args.self_occ_ref_min)
         ref_cfg["ref_range_max_m"] = float(args.self_occ_ref_max)
         ref_cfg.setdefault("ref_azimuth_sectors_deg", [[-180.0, 180.0]])
-    occlusion = evaluate_self_occlusion(raw_frames, ref_cfg, z_min=slice_z_min, z_max=slice_z_max)
+    occlusion = evaluate_self_occlusion(raw_frames_eval, ref_cfg, z_min=slice_z_min, z_max=slice_z_max)
 
     # --- 4. Per-mark emergence chain & continuous vs farthest sightline ---
     marks: List[MarkSpec] = load_marks_csv(Path(args.marks_csv)) if args.marks_csv else []
@@ -1152,15 +1187,15 @@ def inspect_stage0_bag(args: argparse.Namespace) -> int:
             m.t_end_s = bag_t0_hdr + m.t_end_s
             m.time_source = "csv_relative_s"
 
-    # Pre-transform slice points into sensor_frame if slice frame differs from sensor_frame
+    # Pre-transform slice points into eval_frame (horizontal level frame at sensor origin)
     slice_frames_sensor: List[SliceFrameSummary] = []
     for sf in slice_frames:
         sf_frm = TfGraph._norm(sf.frame_id)
-        if sf_frm and sensor_frame and sf_frm != sensor_frame and sf.points_xy.shape[0] > 0:
-            T_s_sl = tf_graph.lookup(sensor_frame, sf_frm, sf.header_t_s)
-            if T_s_sl is not None:
+        if sf_frm and eval_frame and sf_frm != eval_frame and sf.points_xy.shape[0] > 0:
+            T_e_sl = tf_graph.lookup(eval_frame, sf_frm, sf.header_t_s)
+            if T_e_sl is not None:
                 pts_h = np.column_stack((sf.points_xy, np.zeros(sf.points_xy.shape[0]), np.ones(sf.points_xy.shape[0])))
-                pts_out = (T_s_sl @ pts_h.T).T[:, :2]
+                pts_out = (T_e_sl @ pts_h.T).T[:, :2]
             else:
                 pts_out = np.zeros((0, 2), dtype=np.float64)
             slice_frames_sensor.append(
@@ -1170,7 +1205,7 @@ def inspect_stage0_bag(args: argparse.Namespace) -> int:
                     header_t_s=sf.header_t_s,
                     available_t_s=sf.available_t_s,
                     scan_time_s=sf.scan_time_s,
-                    frame_id=sensor_frame,
+                    frame_id=eval_frame,
                     msg_type=sf.msg_type,
                     points_xy=pts_out,
                 )
@@ -1188,7 +1223,7 @@ def inspect_stage0_bag(args: argparse.Namespace) -> int:
         raw_first_frame_cnt = 0
         raw_first_frame_in_z_cnt = 0
 
-        for rf in raw_frames:
+        for rf in raw_frames_eval:
             if rf.header_t_s < m.t_start_s - 0.25 or rf.header_t_s > m.t_end_s + 0.25:
                 continue
             if rf.points_xyz.shape[0] == 0:
@@ -1274,12 +1309,12 @@ def inspect_stage0_bag(args: argparse.Namespace) -> int:
 
             ev_frm = TfGraph._norm(ev.frame_id)
             tf_used = False
-            if ev_frm and sensor_frame and ev_frm != sensor_frame:
-                txy = tf_graph.transform_xy(sensor_frame, ev_frm, ev.x, ev.y, ev.event_t_s)
+            if ev_frm and eval_frame and ev_frm != eval_frame:
+                txy = tf_graph.transform_xy(eval_frame, ev_frm, ev.x, ev.y, ev.event_t_s)
                 if txy is None:
                     rejected_unverified_identity_confirms.append(
                         {
-                            "reason": f"tf_unreachable:{ev_frm}->{sensor_frame}",
+                            "reason": f"tf_unreachable:{ev_frm}->{eval_frame}",
                             "track_id": ev.track_id,
                             "t_s": round(ev.event_t_s, 6),
                         }
@@ -1486,6 +1521,10 @@ def inspect_stage0_bag(args: argparse.Namespace) -> int:
             "base_frame": base_frame,
             "sensor_frame": sensor_frame,
             "slice_frame": slice_frame,
+            "eval_frame": eval_frame,
+            "raw_leveled_for_eval": raw_leveled,
+            "detected_tilt_pitch_deg": round(detected_pitch_deg, 2),
+            "detected_tilt_roll_deg": round(detected_roll_deg, 2),
             "tf_sensor_to_base_ok": tf_sensor_to_base_ok,
             "tf_slice_to_sensor_ok": tf_slice_to_sensor_ok,
         },
